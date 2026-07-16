@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Поиск по библиотеке Центра</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      
+      html {
+        overflow-y: scroll;
+      }
+
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 40px auto;
+        max-width: 960px;
+        padding: 0 20px;
+        color: #111;
+        background: #fff;
+      }
+      h1 {
+        font-size: 18px;
+        font-weight: 600;
+        margin: 0 0 20px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid #000;
+      }
+      .filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 20px;
+        padding-bottom: 20px;
+        margin-bottom: 20px;
+        border-bottom: 1px solid #000;
+      }
+      .filters > div {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      label {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #555;
+      }
+      input,
+      select,
+      button {
+        font-family: inherit;
+        font-size: 14px;
+        padding: 6px 8px;
+        border: 1px solid #000;
+        background: #fff;
+        color: #111;
+        border-radius: 0;
+      }
+      button {
+        cursor: pointer;
+      }
+      button:hover {
+        background: #000;
+        color: #fff;
+      }
+      #count {
+        font-size: 12px;
+        color: #555;
+        margin: 0 0 12px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      th,
+      td {
+        border-bottom: 1px solid #ccc;
+        padding: 10px 8px;
+        text-align: left;
+        font-size: 14px;
+        vertical-align: top;
+      }
+      th {
+        border-bottom: 1px solid #000;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #555;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Поиск по библиотеке Центра</h1>
+
+    <div class="filters">
+      <div>
+        <label for="f-text">Название</label>
+        <input type="text" id="f-text" />
+      </div>
+      <div>
+        <label for="f-author">Автор</label>
+        <select id="f-author">
+          <option value="0">любой</option>
+        </select>
+      </div>
+      <div>
+        <label for="f-country">Страна</label>
+        <select id="f-country">
+          <option value="0">любая</option>
+        </select>
+      </div>
+      <div>
+        <label for="f-period">Эпоха</label>
+        <select id="f-period">
+          <option value="0">любая</option>
+        </select>
+      </div>
+      <div>
+        <label for="f-theme">Тема</label>
+        <select id="f-theme">
+          <option value="0">любая</option>
+        </select>
+      </div>
+      <div>
+        <label for="f-person">Персоналия</label>
+        <select id="f-person">
+          <option value="0">любая</option>
+        </select>
+      </div>
+      <div>
+        <label for="f-discipline">Систематика</label>
+        <select id="f-discipline">
+          <option value="0">любая</option>
+        </select>
+      </div>
+      <div>
+        <label for="f-subject">Предмет</label>
+        <select id="f-subject">
+          <option value="0">любой</option>
+        </select>
+      </div>
+      <div>
+        <label for="f-museum">Музей</label>
+        <select id="f-museum">
+          <option value="0">любой</option>
+        </select>
+      </div>
+      <div>
+        <label>&nbsp;</label>
+        <button id="reset">Сбросить</button>
+      </div>
+    </div>
+
+    <p id="count"></p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Название</th>
+          <th>Автор(ы)</th>
+          <th>Издательство, год</th>
+          <th>Страна</th>
+          <th>Эпоха</th>
+          <th>Тема</th>
+          <th>Систематика</th>
+          <th>Музей</th>
+          <th>Шкаф.Полка</th>
+        </tr>
+      </thead>
+      <tbody id="results"></tbody>
+    </table>
+
+    <script>
+      const API = "";
+
+      async function loadFilters() {
+        const res = await fetch(API + "/api/filters");
+        const data = await res.json();
+        const map = {
+          author: "f-author",
+          country: "f-country",
+          period: "f-period",
+          theme: "f-theme",
+          person: "f-person",
+          discipline: "f-discipline",
+          subject: "f-subject",
+          museum: "f-museum",
+        };
+        const tableMap = {
+          author: "authors",
+          country: "countries",
+          period: "periods",
+          theme: "themes",
+          person: "persons",
+          discipline: "disciplines",
+          subject: "subjects",
+          museum: "museums",
+        };
+        for (const key in map) {
+          const select = document.getElementById(map[key]);
+          (data[tableMap[key]] || []).forEach((item) => {
+            const opt = document.createElement("option");
+            opt.value = item.id;
+            opt.textContent = item.name;
+            select.appendChild(opt);
+          });
+        }
+      }
+
+      function rowHTML(book) {
+        const authors =
+          (book.authors || []).map((a) => a.name).join(", ") || "—";
+        const countries = (book.countries || []).join(", ") || "—";
+        const periods = (book.periods || []).join(", ") || "—";
+        const themes = (book.themes || []).join(", ") || "—";
+        const disciplines = (book.disciplines || []).join(", ") || "—";
+        const museums = (book.museums || []).join(", ") || "—";
+        return `
+    <tr>
+      <td>${book.title}</td>
+      <td>${authors}</td>
+      <td>${book.publisher ?? ""}, ${book.year ?? ""}</td>
+      <td>${countries}</td>
+      <td>${periods}</td>
+      <td>${themes}</td>
+      <td>${disciplines}</td>
+      <td>${museums}</td>
+      <td>${book.cabinet ?? "?"}.${book.shelf ?? "?"}</td>
+    </tr>
+  `;
+      }
+
+      async function runSearch() {
+        const params = new URLSearchParams({
+          text: document.getElementById("f-text").value,
+          author_id: document.getElementById("f-author").value,
+          country_id: document.getElementById("f-country").value,
+          period_id: document.getElementById("f-period").value,
+          theme_id: document.getElementById("f-theme").value,
+          person_id: document.getElementById("f-person").value,
+          discipline_id: document.getElementById("f-discipline").value,
+          subject_id: document.getElementById("f-subject").value,
+          museum_id: document.getElementById("f-museum").value,
+        });
+        const res = await fetch(API + "/api/search?" + params.toString());
+        const books = await res.json();
+        document.getElementById("count").textContent =
+          books.length + " найдено";
+        document.getElementById("results").innerHTML = books
+          .map(rowHTML)
+          .join("");
+      }
+
+      document
+        .querySelectorAll(".filters input, .filters select")
+        .forEach((el) => {
+          el.addEventListener("input", runSearch);
+        });
+      document.getElementById("reset").addEventListener("click", () => {
+        document.getElementById("f-text").value = "";
+        document
+          .querySelectorAll(".filters select")
+          .forEach((s) => (s.value = "0"));
+        runSearch();
+      });
+
+      loadFilters().then(runSearch);
+    </script>
+  </body>
+</html>
